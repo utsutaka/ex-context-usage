@@ -1,0 +1,23 @@
+# 機密情報 (環境変数ファイル)
+.env
+.env.*
+!.env.example
+
+# Claude Code の個人用ローカル設定
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Node.js
+node_modules/
+*.log
+
+# OS が生成するファイル
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# エディタ
+.vscode/
+.idea/
+*.swp
