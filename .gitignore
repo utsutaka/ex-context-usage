@@ -7,6 +7,9 @@
 .claude/settings.local.json
 CLAUDE.local.md
 
+# ステータスラインが書き出すセッションごとの履歴
+.statusline-state/
+
 # Node.js
 node_modules/
 *.log
