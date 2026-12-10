@@ -1,4 +1,4 @@
-// Claude Code の statusline: コンテキスト使用量と満杯までの予測時間、モデル名と effort、利用枠を 1 行で表示する
+// Claude Code の statusline: コンテキスト使用量と満杯までの予測時間、モデル名と effort、利用枠 (なければ推定コスト) を 1 行で表示する
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -122,6 +122,12 @@ const formatLimits = limits => {
         .join(' ');
 };
 
+// 利用枠がない場合 (従量制など) に表示するセッションの推定コスト。値がないか 0 のときは表示しない
+const formatCost = data => {
+    const usd = data.cost?.total_cost_usd;
+    return Number.isFinite(usd) && usd > 0 ? `$${usd.toFixed(2)}` : '';
+};
+
 let input = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', chunk => input += chunk);
@@ -132,7 +138,7 @@ process.stdin.on('error', error => {
 process.stdin.on('end', () => {
     try {
         const data = JSON.parse(input);
-        const line = [formatContext(data), formatModel(data), formatLimits(data.rate_limits)];
+        const line = [formatContext(data), formatModel(data), formatLimits(data.rate_limits) || formatCost(data)];
         console.log(line.filter(Boolean).join(' | '));
     } catch (error) {
         logError('表示を組み立てられません', error);

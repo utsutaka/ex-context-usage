@@ -18,6 +18,7 @@ stdin を最後まで読み、JSON を解析して 3 つの部分を作り、空
 | `formatContext` | 使用量、上限、使用率、予測時間。使用率で絵文字と ANSI カラーを切り替える |
 | `formatModel` | モデル名 (先頭の `Claude ` は除く) と effort |
 | `formatLimits` | 5 時間と 7 日の利用枠 |
+| `formatCost` | 利用枠がない場合に表示するセッションの推定コスト |
 | `estimateFull` | 満杯までの予測時間。`session_id` を検査し、例外はここで `--` にする |
 | `updateSamples` | 履歴の読み込み、間引き、追記、保存 |
 | `readSamples` | 履歴の読み込み。ファイルがないか読めなければ `null` |
@@ -26,12 +27,14 @@ stdin を最後まで読み、JSON を解析して 3 つの部分を作り、空
 
 ## 出力の仕様
 
-`<コンテキスト> | <モデル名>/<effort> | <利用枠>`
+`<コンテキスト> | <モデル名>/<effort> | <利用枠 または 推定コスト>`
 
 - コンテキストは `<使用量>K / <上限>K (<使用率>%/<予測>)`。上限の既定値は 200000。
 - 色は整数に丸めた使用率で決める。70 以上は黄、90 以上は赤、それ未満は緑。
 - `current_usage` がないか `total_input_tokens` が 0 以下なら `-- / <上限>K (--)`。このとき履歴は更新しない。
 - 7 日枠の残り時間は日数に丸め、0 日になる場合は時間で表す。
+- 表示できる利用枠が 1 つもない場合は、推定コストを `$1.23` の形 (小数第 2 位まで) で表示する。値が数値でないか 0 以下なら、何も表示しない。
+- 推定コストは入力の値をそのまま使う。このスクリプトは単価を持たず、料金の取得や計算もしない。
 - JSON の解析や組み立てに失敗したら `? context`。
 
 ## 予測時間の計算
@@ -81,6 +84,7 @@ stdin を最後まで読み、JSON を解析して 3 つの部分を作り、空
 | `context_window.current_usage` | 最初の API 応答前は `null`。`/compact` の直後は `null` か全項目が 0 |
 | `rate_limits` | claude.ai のサブスクリプション利用者などに限り、最初の API 応答後に現れる。`five_hour` と `seven_day` は単独で欠けることがある |
 | `rate_limits.*.resets_at` | Unix epoch の秒 (ミリ秒ではない) |
+| `cost.total_cost_usd` | Claude Code が手元で計算したセッションの推定コスト (USD)。実際の請求額とは異なる場合がある。`/clear` で 0 に戻る |
 
 ## 動作確認
 
@@ -103,6 +107,9 @@ run
 
 # 確認用の履歴を削除する (フォルダごと消すと実際の履歴も消える)
 rm src/.statusline-state/test-1.json
+
+# 利用枠なし (従量制など): 末尾に $1.23 が表示される
+echo '{"model":{"display_name":"Claude Opus"},"cost":{"total_cost_usd":1.2345}}' | node src/context-usage.mjs
 
 # current_usage なし (最初の API 応答前)
 echo '{}' | node src/context-usage.mjs
